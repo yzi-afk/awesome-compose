@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:6.2-alpine
+    container_name: redis-dev
+
+    restart: unless-stopped
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./data:/data
+
+    env_file:
+      - .env
+
+    command: >
+      sh -c "
+      redis-server /usr/local/etc/redis/redis.conf
+      --requirepass $$REDIS_PASSWORD
+      --appendfsync $$REDIS_APPENDFSYNC
+      --io-threads $$REDIS_IO_THREADS
+      --tcp-backlog $$REDIS_TCP_BACKLOG
+      --maxmemory $$REDIS_MAXMEMORY
+      --maxmemory-policy $$REDIS_MAXMEMORY_POLICY
+      --hz $$REDIS_HZ
+      --maxclients $$REDIS_MAXCLIENTS
+      "
+
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
